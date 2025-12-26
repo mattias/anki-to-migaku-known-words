@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anki to Migaku - CSV Cleaner</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            background-color: #f4f4f9;
+            color: #333;
+        }
+        h1 {
+            color: #2c3e50;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .file-upload {
+            margin-bottom: 20px;
+        }
+        input[type="file"] {
+            display: block;
+            margin-top: 10px;
+        }
+        button {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #27ae60;
+        }
+        button.copy-btn {
+            background-color: #3498db;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+        button.copy-btn:hover {
+            background-color: #2980b9;
+        }
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: monospace;
+            resize: vertical;
+        }
+        .info {
+            background-color: #e8f6f3;
+            border-left: 4px solid #2ecc71;
+            padding: 10px;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Anki CSV Cleaner for Migaku</h1>
+    
+    <div class="info">
+        <p><strong>Instructions:</strong> Upload your Anki CSV/TSV file. The script extracts the first column ("Target Word"), removes content inside <code>[]</code>, and replaces <code>{...}</code> with commas.</p>
+    </div>
+
+    <div class="file-upload">
+        <label for="csvFile">Select file:</label>
+        <input type="file" id="csvFile" accept=".csv, .txt, .tsv">
+    </div>
+
+    <div id="resultArea" style="display:none;">
+        <h3>Result (Comma-separated list):</h3>
+        <button class="copy-btn" onclick="copyToClipboard()">Copy to Clipboard</button>
+        <textarea id="output" readonly></textarea>
+        <p><small>Word count: <span id="wordCount">0</span></small></p>
+    </div>
+</div>
+
+<script>
+    document.getElementById('csvFile').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+            const text = e.target.result;
+            processCSV(text);
+        };
+        
+        reader.readAsText(file);
+    });
+
+    function processCSV(text) {
+        // Split rows (handles both \n and \r\n)
+        const lines = text.split(/\r?\n/);
+        const cleanedWords = [];
+
+        lines.forEach(line => {
+            if (!line.trim()) return; // Skip empty lines
+
+            // Split line by tab (TSV)
+            const cols = line.split('\t');
+            
+            // Get the first column
+            let word = cols[0];
+
+            // Skip header rows or if the word is empty
+            if (!word || word.trim() === "Target Word") return;
+
+            // Cleaning logic:
+            // 1. Remove everything inside [] including brackets
+            word = word.replace(/\[.*?\]/g, '');
+            
+            // 2. Replace everything inside {} with a comma (e.g. "{, }" becomes ",")
+            word = word.replace(/\{.*?\}/g, ',');
+
+            // Trim whitespace around the word
+            word = word.trim();
+
+            if (word) {
+                cleanedWords.push(word);
+            }
+        });
+
+        // Join all words with a comma
+        const resultString = cleanedWords.join(',');
+
+        // Display the result
+        const outputArea = document.getElementById('output');
+        outputArea.value = resultString;
+        document.getElementById('wordCount').innerText = cleanedWords.length;
+        document.getElementById('resultArea').style.display = 'block';
+    }
+
+    function copyToClipboard() {
+        const copyText = document.getElementById("output");
+        copyText.select();
+        copyText.setSelectionRange(0, 99999); /* For mobile devices */
+        navigator.clipboard.writeText(copyText.value).then(() => {
+            const btn = document.querySelector('.copy-btn');
+            const originalText = btn.innerText;
+            btn.innerText = "Copied!";
+            setTimeout(() => btn.innerText = originalText, 2000);
+        });
+    }
+</script>
+
+</body>
+</html>
